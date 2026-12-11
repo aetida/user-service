@@ -1,0 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #f6f7f5; }
+button, input, textarea { font: inherit; }
+a { color: inherit; }
+#root { min-height: 100vh; }
+
+::selection { background: #bce7e1; color: #0a3f3b; }
