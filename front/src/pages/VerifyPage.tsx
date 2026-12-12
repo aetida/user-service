@@ -1,17 +1,19 @@
 import { ArrowBack, MarkEmailReadOutlined, PhoneIphoneOutlined } from '@mui/icons-material'
 import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material'
 import { useRef, useState } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-
-const CODE = '123456'
+import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
+import { getErrorMessage, useAuth } from '../context/AuthContext'
 
 export function VerifyPage() {
   const navigate = useNavigate()
-  const { pendingContact, login } = useAuth()
+  const { pendingContact, verificationCode, verify, resendCode } = useAuth()
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''))
   const [error, setError] = useState('')
+  const [isSubmitting, setSubmitting] = useState(false)
+  const [isResending, setResending] = useState(false)
   const inputs = useRef<Array<HTMLInputElement | null>>([])
+
+  if (!pendingContact) return <Navigate to="/register" replace />
 
   const changeDigit = (index: number, value: string) => {
     const digit = value.replace(/\D/g, '').slice(-1)
@@ -30,13 +32,30 @@ export function VerifyPage() {
     inputs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
-  const verify = () => {
-    if (digits.join('') !== CODE) {
-      setError('Неверный код. Для демо используйте 123456.')
-      return
+  const submitCode = async () => {
+    setSubmitting(true)
+    setError('')
+    try {
+      await verify(digits.join(''))
+      navigate('/dashboard')
+    } catch (requestError) {
+      setError(getErrorMessage(requestError))
+    } finally {
+      setSubmitting(false)
     }
-    login()
-    navigate('/dashboard')
+  }
+
+  const resend = async () => {
+    setResending(true)
+    setError('')
+    try {
+      const code = await resendCode()
+      if (code) setDigits(code.split(''))
+    } catch (requestError) {
+      setError(getErrorMessage(requestError))
+    } finally {
+      setResending(false)
+    }
   }
 
   const isEmail = pendingContact.includes('@')
@@ -51,7 +70,7 @@ export function VerifyPage() {
         Мы отправили шестизначный код на <Typography component="span" color="text.primary" fontWeight={600}>{pendingContact}</Typography>. Введите его ниже.
       </Typography>
 
-      <Alert severity="success" sx={{ mb: 3 }}>Демо-код: <strong>123456</strong></Alert>
+      {verificationCode && <Alert severity="success" sx={{ mb: 3 }}>Код для локальной разработки: <strong>{verificationCode}</strong></Alert>}
       <Stack direction="row" spacing={{ xs: .75, sm: 1.25 }} onPaste={handlePaste} mb={1.25}>
         {digits.map((digit, index) => (
           <TextField
@@ -60,7 +79,7 @@ export function VerifyPage() {
             onChange={(event) => changeDigit(index, event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Backspace' && !digits[index] && index > 0) inputs.current[index - 1]?.focus()
-              if (event.key === 'Enter') verify()
+              if (event.key === 'Enter' && !digits.some((item) => !item)) void submitCode()
             }}
             inputRef={(element) => { inputs.current[index] = element }}
             autoFocus={index === 0}
@@ -71,9 +90,9 @@ export function VerifyPage() {
         ))}
       </Stack>
       {error && <Typography color="error" variant="body2" mb={2}>{error}</Typography>}
-      <Button fullWidth variant="contained" size="large" onClick={verify} disabled={digits.some((digit) => !digit)} sx={{ mt: error ? 0 : 2 }}>Подтвердить</Button>
+      <Button fullWidth variant="contained" size="large" onClick={() => void submitCode()} disabled={isSubmitting || digits.some((digit) => !digit)} sx={{ mt: error ? 0 : 2 }}>{isSubmitting ? 'Проверяем…' : 'Подтвердить'}</Button>
       <Typography color="text.secondary" variant="body2" textAlign="center" mt={3}>
-        Не получили код? <Link component="button" type="button" onClick={() => setDigits(CODE.split(''))} fontWeight={700} underline="hover">Отправить ещё раз</Link>
+        Не получили код? <Link component="button" type="button" disabled={isResending} onClick={() => void resend()} fontWeight={700} underline="hover">{isResending ? 'Отправляем…' : 'Отправить ещё раз'}</Link>
       </Typography>
       <Button component={RouterLink} to="/register" startIcon={<ArrowBack />} color="inherit" fullWidth sx={{ mt: 2 }}>Изменить контакт</Button>
     </Box>

@@ -16,10 +16,11 @@ export function DashboardLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  if (!user) return null
   const initials = `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     navigate('/login')
   }
 

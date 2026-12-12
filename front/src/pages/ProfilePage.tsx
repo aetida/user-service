@@ -4,7 +4,7 @@ import { Alert, Avatar, Box, Button, Card, CardContent, Chip, Divider, Snackbar,
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
-import { useAuth } from '../context/AuthContext'
+import { getErrorMessage, useAuth } from '../context/AuthContext'
 
 const schema = z.object({
   firstName: z.string().min(2, 'Введите имя'),
@@ -22,13 +22,23 @@ export function ProfilePage() {
   const { user, updateUser } = useAuth()
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
-  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: user })
+  const [serverError, setServerError] = useState('')
+  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: user ?? { firstName: '', lastName: '', email: '', phone: '', role: '', company: '', city: '', bio: '' },
+  })
   const bioLength = useWatch({ control, name: 'bio' })?.length ?? 0
+  if (!user) return null
 
-  const onSubmit = (values: FormValues) => {
-    updateUser(values)
-    setEditing(false)
-    setSaved(true)
+  const onSubmit = async (values: FormValues) => {
+    setServerError('')
+    try {
+      await updateUser(values)
+      setEditing(false)
+      setSaved(true)
+    } catch (error) {
+      setServerError(getErrorMessage(error))
+    }
   }
   const cancel = () => { reset(user); setEditing(false) }
   const fieldProps = (name: keyof FormValues) => ({ disabled: !editing, error: !!errors[name], helperText: errors[name]?.message })
@@ -45,6 +55,7 @@ export function ProfilePage() {
 
       <Box component="form" onSubmit={handleSubmit(onSubmit)}>
         <Stack spacing={3}>
+          {serverError && <Alert severity="error" onClose={() => setServerError('')}>{serverError}</Alert>}
           <Card>
             <CardContent sx={{ p: { xs: 2.5, sm: 3.5 }, '&:last-child': { pb: { xs: 2.5, sm: 3.5 } } }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems={{ xs: 'flex-start', sm: 'center' }}>
@@ -89,7 +100,7 @@ export function ProfilePage() {
             </CardContent>
           </Card>
 
-          {editing && <Stack direction="row" justifyContent="flex-end" spacing={1.5}><Button color="inherit" onClick={cancel}>Отмена</Button><Button variant="contained" type="submit">Сохранить изменения</Button></Stack>}
+          {editing && <Stack direction="row" justifyContent="flex-end" spacing={1.5}><Button color="inherit" onClick={cancel}>Отмена</Button><Button variant="contained" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Сохраняем…' : 'Сохранить изменения'}</Button></Stack>}
         </Stack>
       </Box>
       <Snackbar open={saved} autoHideDuration={3500} onClose={() => setSaved(false)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}><Alert severity="success" variant="filled" onClose={() => setSaved(false)}>Изменения сохранены</Alert></Snackbar>

@@ -1,4 +1,5 @@
 export type UserProfile = {
+  id: string
   firstName: string
   lastName: string
   email: string
@@ -7,15 +8,24 @@ export type UserProfile = {
   company: string
   city: string
   bio: string
+  isVerified: boolean
+  twoFactorEnabled: boolean
+  passwordChangedAt: string
+  createdAt: string
+  updatedAt: string
 }
 
-export const defaultUser: UserProfile = {
-  firstName: 'Алексей',
-  lastName: 'Морозов',
-  email: 'alexey@keeper.ru',
-  phone: '+7 (999) 123-45-67',
-  role: 'Продуктовый дизайнер',
-  company: 'Keeper Studio',
-  city: 'Москва',
-  bio: 'Создаю понятные цифровые продукты и помогаю командам находить простые решения сложных задач.',
+export type Session = {
+  id: string
+  userAgent: string | null
+  ipAddress: string | null
+  createdAt: string
+  lastUsedAt: string
+  current: boolean
+}
+
+export type AuthTokens = {
+  accessToken: string
+  refreshToken: string
+  expiresIn: string
 }

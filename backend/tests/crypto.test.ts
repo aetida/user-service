@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createVerificationCode, sha256 } from '../src/lib/crypto.js'
 
 describe('crypto helpers', () => {
-  it('creates six-digit verification codes', () => {
-    expect(createVerificationCode()).toMatch(/^\d{6}$/)
+  it('creates the fixed development verification code', () => {
+    expect(createVerificationCode()).toBe('123456')
   })
 
   it('creates deterministic SHA-256 hashes', () => {
